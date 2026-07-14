@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stephen King Library</title>
+<style>
+  :root{
+    --bg:#000000;
+    --bg-panel:#141414;
+    --card-bg:#1c1c1c;
+    --gold:#f5c518;
+    --gold-dim:#a8890f;
+    --text:#eeeeee;
+    --text-dim:#9a9a9a;
+    --green:#2ecc71;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:"Helvetica Neue",Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+  }
+  header{
+    background:var(--bg-panel);
+    border-bottom:3px solid var(--gold);
+    padding:20px 24px;
+    position:sticky;
+    top:0;
+    z-index:10;
+  }
+  h1{
+    margin:0 0 4px 0;
+    font-size:28px;
+    letter-spacing:0.5px;
+  }
+  h1 span{color:var(--gold);}
+  .subtitle{
+    color:var(--text-dim);
+    font-size:13px;
+    margin-bottom:16px;
+  }
+  .controls{
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    align-items:center;
+    margin-top:14px;
+  }
+  #search{
+    flex:1;
+    min-width:180px;
+    padding:9px 12px;
+    border-radius:4px;
+    border:1px solid #333;
+    background:#0d0d0d;
+    color:var(--text);
+    font-size:14px;
+  }
+  #search:focus{outline:none;border-color:var(--gold);}
+  .filter-btn{
+    padding:8px 14px;
+    border-radius:4px;
+    border:1px solid #333;
+    background:#0d0d0d;
+    color:var(--text-dim);
+    cursor:pointer;
+    font-size:13px;
+    transition:all .15s;
+  }
+  .filter-btn:hover{border-color:var(--gold-dim);color:var(--text);}
+  .filter-btn.active{background:var(--gold);color:#000;border-color:var(--gold);font-weight:bold;}
+  #reset-btn{
+    padding:8px 14px;
+    border-radius:4px;
+    border:1px solid #5a1f1f;
+    background:#2a0d0d;
+    color:#e08585;
+    cursor:pointer;
+    font-size:13px;
+  }
+  #reset-btn:hover{background:#3a1111;}
+  .progress-wrap{
+    margin-top:16px;
+  }
+  .progress-label{
+    font-size:13px;
+    color:var(--text-dim);
+    margin-bottom:6px;
+  }
+  .progress-bar-bg{
+    width:100%;
+    height:10px;
+    background:#2a2a2a;
+    border-radius:6px;
+    overflow:hidden;
+  }
+  .progress-bar-fill{
+    height:100%;
+    background:linear-gradient(90deg,var(--gold-dim),var(--gold));
+    transition:width .3s ease;
+  }
+  main{
+    padding:24px;
+    max-width:1400px;
+    margin:0 auto;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+    gap:20px;
+  }
+  .card{
+    background:var(--card-bg);
+    border-radius:6px;
+    overflow:hidden;
+    cursor:pointer;
+    position:relative;
+    transition:transform .15s ease, box-shadow .15s ease;
+    border:1px solid #262626;
+  }
+  .card:hover{
+    transform:translateY(-4px);
+    box-shadow:0 8px 20px rgba(245,197,24,0.15);
+    border-color:var(--gold-dim);
+  }
+  .poster-wrap{
+    position:relative;
+    width:100%;
+    aspect-ratio:2/3;
+    background:#0d0d0d;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .poster-wrap img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+  }
+  .poster-fallback{
+    width:100%;
+    height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding:10px;
+    font-size:13px;
+    font-weight:bold;
+    color:var(--gold);
+    background:
+      repeating-linear-gradient(135deg,#1a1a1a,#1a1a1a 10px,#161616 10px,#161616 20px);
+  }
+  .read-badge{
+    position:absolute;
+    top:6px;
+    right:6px;
+    background:var(--green);
+    color:#031;
+    border-radius:50%;
+    width:26px;
+    height:26px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:15px;
+    font-weight:bold;
+    box-shadow:0 1px 4px rgba(0,0,0,0.5);
+  }
+  .card.read .poster-wrap img,
+  .card.read .poster-fallback{
+    opacity:0.4;
+  }
+  .type-badge{
+    position:absolute;
+    top:6px;
+    left:6px;
+    background:rgba(0,0,0,0.75);
+    color:var(--gold);
+    font-size:10px;
+    font-weight:bold;
+    padding:2px 6px;
+    border-radius:3px;
+    letter-spacing:0.5px;
+  }
+  .info{
+    padding:8px 10px 12px;
+  }
+  .title{
+    font-size:13.5px;
+    font-weight:600;
+    line-height:1.3;
+    margin-bottom:4px;
+    min-height:34px;
+  }
+  .year{
+    font-size:12px;
+    color:var(--text-dim);
+  }
+  .card.read .title, .card.read .year{
+    color:#6a6a6a;
+  }
+  footer{
+    text-align:center;
+    color:var(--text-dim);
+    font-size:12px;
+    padding:30px 0 40px;
+  }
+  .empty-msg{
+    text-align:center;
+    color:var(--text-dim);
+    padding:60px 0;
+    font-size:15px;
+    grid-column:1/-1;
+  }
+  .modal-overlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.8);
+    z-index:100;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+  }
+  .modal-overlay.open{
+    display:flex;
+  }
+  .modal-box{
+    background:var(--bg-panel);
+    border:1px solid var(--gold-dim);
+    border-radius:8px;
+    max-width:640px;
+    width:100%;
+    max-height:85vh;
+    overflow-y:auto;
+    display:flex;
+    gap:20px;
+    padding:24px;
+    position:relative;
+    box-shadow:0 20px 60px rgba(0,0,0,0.6);
+  }
+  .modal-close{
+    position:absolute;
+    top:12px;
+    right:14px;
+    background:none;
+    border:none;
+    color:var(--text-dim);
+    font-size:22px;
+    cursor:pointer;
+    line-height:1;
+  }
+  .modal-close:hover{color:var(--gold);}
+  .modal-poster{
+    flex:0 0 140px;
+    aspect-ratio:2/3;
+    border-radius:6px;
+    overflow:hidden;
+    background:#0d0d0d;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .modal-poster img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+  }
+  .modal-poster .poster-fallback{
+    font-size:13px;
+  }
+  .modal-body{
+    flex:1;
+    min-width:0;
+  }
+  .modal-title{
+    font-size:22px;
+    font-weight:700;
+    margin:0 0 6px 0;
+    padding-right:24px;
+  }
+  .modal-meta{
+    font-size:13px;
+    color:var(--gold);
+    margin-bottom:14px;
+    font-weight:600;
+  }
+  .modal-summary{
+    font-size:14px;
+    line-height:1.6;
+    color:var(--text);
+    margin-bottom:18px;
+  }
+  .modal-status{
+    font-size:13px;
+    color:var(--text-dim);
+    margin-bottom:14px;
+  }
+  .modal-status.is-read{color:var(--green);}
+  .modal-toggle-btn{
+    padding:9px 16px;
+    border-radius:4px;
+    border:1px solid var(--gold);
+    background:transparent;
+    color:var(--gold);
+    cursor:pointer;
+    font-size:13px;
+    font-weight:600;
+  }
+  .modal-toggle-btn:hover{background:var(--gold);color:#000;}
+  @media (max-width:480px){
+    .modal-box{flex-direction:column;}
+    .modal-poster{flex:0 0 auto;width:120px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Stephen <span>King</span> Library</h1>
+  <div class="subtitle">Every novel &amp; short story collection, chronologically. Click a cover to mark it read — double-click for details.</div>
+
+  <div class="progress-wrap">
+    <div class="progress-label" id="progress-label">0 of 0 read</div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="controls">
+    <input type="text" id="search" placeholder="Search titles...">
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="read">Read</button>
+    <button class="filter-btn" data-filter="unread">Unread</button>
+    <button id="reset-btn">Reset Progress</button>
+  </div>
+</header>
+
+<main>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>Cover art loads from Open Library when available, otherwise a bundled poster (in the covers folder) is shown instead. Read status stored locally in your browser.</footer>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal-box" id="modal-box">
+    <button class="modal-close" id="modal-close" aria-label="Close">&times;</button>
+    <div class="modal-poster" id="modal-poster"></div>
+    <div class="modal-body">
+      <h2 class="modal-title" id="modal-title"></h2>
+      <div class="modal-meta" id="modal-meta"></div>
+      <div class="modal-summary" id="modal-summary"></div>
+      <div class="modal-status" id="modal-status"></div>
+      <button class="modal-toggle-btn" id="modal-toggle-btn"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+const BOOKS = [
+  {title:"Carrie", year:1974, type:"Novel", isbn:"9780385086950", summary:"A bullied high school girl with telekinetic powers unleashes her wrath after a humiliating prank at prom."},
+  {title:"'Salem's Lot", year:1975, type:"Novel", isbn:"9780385007511", summary:"A writer returns to his Maine hometown to find it being quietly taken over by vampires."},
+  {title:"Rage", year:1977, type:"Novel", isbn:"9780451076458", summary:"A high school student takes his algebra class hostage at gunpoint. Long out of print at King's own request."},
+  {title:"The Shining", year:1977, type:"Novel", isbn:"9780385121675", summary:"A family becomes winter caretakers of the isolated Overlook Hotel, whose malevolent presence preys on the father's inner demons."},
+  {title:"Night Shift", year:1978, type:"Collection", isbn:"9780385129916", summary:"King's first story collection, including \"Jerusalem's Lot,\" \"Graveyard Shift,\" and \"Children of the Corn.\""},
+  {title:"The Stand", year:1978, type:"Novel", isbn:"9780385121682", summary:"A weaponized strain of super-flu wipes out most of humanity, and survivors are drawn into an epic battle between good and evil."},
+  {title:"The Long Walk", year:1979, type:"Novel", isbn:"9780451087546", summary:"One hundred teenage boys walk without stopping in a brutal contest where the last one standing wins everything."},
+  {title:"The Dead Zone", year:1979, type:"Novel", isbn:"9780670260775", summary:"After waking from a five-year coma, a man discovers he can see people's futures with a touch — including a chillingly dark one for a rising politician."},
+  {title:"Firestarter", year:1980, type:"Novel", isbn:"9780670315413", summary:"A young girl with pyrokinetic powers goes on the run with her father from a secret government agency."},
+  {title:"Roadwork", year:1981, type:"Novel", isbn:"9780451096685", summary:"A man's home and workplace are slated for demolition to make way for a highway extension, and he refuses to let go."},
+  {title:"Cujo", year:1981, type:"Novel", isbn:"9780670451937", summary:"A friendly St. Bernard is turned into a rabid killer, trapping a mother and son in a stranded car under the summer sun."},
+  {title:"The Running Man", year:1982, type:"Novel", isbn:"9780451115089", summary:"In a dystopian future, a desperate man competes on a deadly game show where he's hunted on live television."},
+  {title:"The Gunslinger", year:1982, type:"Novel", series:"Dark Tower I", isbn:"9780451169534", summary:"Roland Deschain, the last gunslinger, pursues the mysterious Man in Black across a post-apocalyptic desert."},
+  {title:"Different Seasons", year:1982, type:"Collection", isbn:"9780670272662", summary:"Four novellas outside King's horror wheelhouse, including the sources for \"The Shawshank Redemption\" and \"Stand by Me.\""},
+  {title:"Christine", year:1983, type:"Novel", isbn:"9780670220267", summary:"A nerdy teen's obsession with a restored 1958 Plymouth Fury takes a sinister turn when the car reveals a murderous will of its own."},
+  {title:"Pet Sematary", year:1983, type:"Novel", isbn:"9780385182447", summary:"A family discovers a burial ground behind their new home that brings the dead back — wrong."},
+  {title:"Cycle of the Werewolf", year:1983, type:"Novel", summary:"A werewolf terrorizes a small Maine town once a month, told across twelve chapters, one per month of the year."},
+  {title:"The Talisman", year:1984, type:"Novel", isbn:"9780670691999", summary:"A boy travels between our world and a parallel \"Territories\" to find a magical talisman that can save his dying mother. Written with Peter Straub."},
+  {title:"Thinner", year:1984, type:"Novel", isbn:"9780453004688", summary:"A gypsy's curse causes an overweight lawyer to lose weight uncontrollably after he escapes justice for a hit-and-run."},
+  {title:"Skeleton Crew", year:1985, type:"Collection", isbn:"9780399130397", summary:"Stories and novellas including \"The Mist\" and \"Survivor Type.\""},
+  {title:"It", year:1986, type:"Novel", isbn:"9780670813025", summary:"Seven childhood friends face an ancient, shape-shifting evil that preys on children in Derry, Maine — and must return decades later to finish it."},
+  {title:"The Eyes of the Dragon", year:1987, type:"Novel", isbn:"9780670825059", summary:"A fantasy fairy tale in which a framed prince must reclaim his father's throne from an evil wizard."},
+  {title:"The Drawing of the Three", year:1987, type:"Novel", series:"Dark Tower II", isbn:"9780452262047", summary:"Roland draws three companions from our world through mysterious doors on a beach as his quest to the Dark Tower continues."},
+  {title:"Misery", year:1987, type:"Novel", isbn:"9780670813643", summary:"A romance novelist is \"rescued\" by his self-proclaimed number one fan after a car crash — and held captive when she learns he's killed off her favorite character."},
+  {title:"The Tommyknockers", year:1987, type:"Novel", isbn:"9780399133145", summary:"A writer unearths a buried alien spacecraft in the woods, and its influence begins twisting her small town."},
+  {title:"The Dark Half", year:1989, type:"Novel", isbn:"9780670829828", summary:"A novelist's violent pseudonym literally comes to life and starts killing to stay alive after being \"buried.\""},
+  {title:"Four Past Midnight", year:1990, type:"Collection", isbn:"9780670835386", summary:"Four novellas, including \"The Langoliers\" and \"Secret Window, Secret Garden.\""},
+  {title:"Needful Things", year:1991, type:"Novel", isbn:"9780670839537", summary:"A new shop selling people's deepest desires arrives in Castle Rock, and the price turns out to be their souls."},
+  {title:"The Waste Lands", year:1991, type:"Novel", series:"Dark Tower III", isbn:"9780452265061", summary:"Roland's ka-tet crosses a post-apocalyptic wasteland toward a decaying city and a train with a mind of its own."},
+  {title:"Gerald's Game", year:1992, type:"Novel", isbn:"9780670846504", summary:"A woman is handcuffed to a bed in an isolated lake house when her husband dies mid-game, leaving her to confront her past to survive."},
+  {title:"Dolores Claiborne", year:1992, type:"Novel", isbn:"9780670844524", summary:"A housekeeper accused of murdering her elderly employer recounts her life story — including the truth about her abusive husband's death decades earlier."},
+  {title:"Nightmares & Dreamscapes", year:1993, type:"Collection", isbn:"9780670851089", summary:"A collection spanning horror, suspense, and dark fantasy, including \"Rainy Season\" and \"The Ten O'Clock People.\""},
+  {title:"Insomnia", year:1994, type:"Novel", isbn:"9780670855032", summary:"An elderly widower's chronic insomnia lets him see auras and tiny beings who may be manipulating fate itself."},
+  {title:"Rose Madder", year:1995, type:"Novel", isbn:"9780670858699", summary:"A woman fleeing her abusive husband finds herself drawn into the world of a mysterious painting."},
+  {title:"The Green Mile", year:1996, type:"Novel", isbn:"9781451645231", summary:"A death row guard in 1930s Louisiana discovers one of his condemned inmates has a miraculous healing gift."},
+  {title:"Desperation", year:1996, type:"Novel", isbn:"9780670868360", summary:"Travelers passing through a nearly abandoned Nevada mining town are rounded up by a possessed sheriff serving an ancient evil."},
+  {title:"The Regulators", year:1996, type:"Novel", isbn:"9780525941903", summary:"A twin novel to Desperation, in which the same evil terrorizes a suburban cul-de-sac through the imagination of an autistic boy."},
+  {title:"Wizard and Glass", year:1997, type:"Novel", series:"Dark Tower IV", isbn:"9781880418383", summary:"Roland recounts his tragic first love and the fall of his home city of Gilead during a long-ago mission."},
+  {title:"Bag of Bones", year:1998, type:"Novel", isbn:"9780684853505", summary:"A grieving novelist retreats to his late wife's lake house, where he's drawn into a decades-old town secret and a vengeful ghost."},
+  {title:"The Girl Who Loved Tom Gordon", year:1999, type:"Novel", isbn:"9780684867625", summary:"A nine-year-old girl gets lost in the Maine woods and keeps herself going by imagining her favorite Red Sox pitcher at her side."},
+  {title:"Hearts in Atlantis", year:1999, type:"Collection", isbn:"9780684853512", summary:"Interconnected stories following characters from the 1960s through the Vietnam era, opening with a boy's strange friendship with a psychic boarder."},
+  {title:"Dreamcatcher", year:2001, type:"Novel", isbn:"9780743211383", summary:"Four childhood friends on a hunting trip encounter a stranded man carrying a horrifying alien contagion."},
+  {title:"Black House", year:2001, type:"Novel", isbn:"9780375504396", summary:"A retired detective is pulled back to the parallel Territories to stop a serial killer preying on children in his Wisconsin town. Sequel to The Talisman, written with Peter Straub."},
+  {title:"From a Buick 8", year:2002, type:"Novel", isbn:"9780743211376", summary:"Pennsylvania state troopers guard a mysterious car in their garage that occasionally opens a portal to somewhere else entirely."},
+  {title:"Everything's Eventual", year:2002, type:"Collection", isbn:"9780743235150", summary:"A collection including \"1408\" and the Dark Tower story \"The Little Sisters of Eluria.\""},
+  {title:"Wolves of the Calla", year:2003, type:"Novel", series:"Dark Tower V", isbn:"9781880418567", summary:"Roland's ka-tet defends a farming village from child-stealing raiders while searching for a way to save the Dark Tower itself."},
+  {title:"Song of Susannah", year:2004, type:"Novel", series:"Dark Tower VI", isbn:"9781880418598", summary:"Susannah, possessed by a demon and pregnant, is pulled to 1999 New York while the rest of the ka-tet races to save her."},
+  {title:"The Dark Tower", year:2004, type:"Novel", series:"Dark Tower VII", isbn:"9781880418628", summary:"Roland's quest concludes as the ka-tet makes its final push toward the Tower itself."},
+  {title:"The Colorado Kid", year:2005, type:"Novel", isbn:"9780843955842", summary:"Two veteran newspapermen recount an unsolved decades-old death to their young intern on a small Maine island."},
+  {title:"Cell", year:2006, type:"Novel", isbn:"9780743292337", summary:"A pulse broadcast through cell phones turns nearly everyone who hears it into a mindless, violent killer."},
+  {title:"Lisey's Story", year:2006, type:"Novel", isbn:"9780743289412", summary:"Two years after her novelist husband's death, a widow uncovers the dark, magical private world he kept hidden from her."},
+  {title:"Blaze", year:2007, type:"Novel", isbn:"9781416554844", summary:"A none-too-bright career criminal attempts a kidnapping-for-ransom scheme, guided by the voice of his dead partner."},
+  {title:"Duma Key", year:2008, type:"Novel", isbn:"9781416552512", summary:"A man who lost an arm in an accident moves to a Florida island to recover, and discovers his new painting talent channels something dangerous."},
+  {title:"Just After Sunset", year:2008, type:"Collection", isbn:"9781416584087", summary:"A collection of stories including \"N.\" and \"A Very Tight Place.\""},
+  {title:"Under the Dome", year:2009, type:"Novel", isbn:"9781439148501", summary:"A small Maine town is suddenly sealed off from the outside world by an invisible, impenetrable dome, and the power struggle inside turns deadly."},
+  {title:"Full Dark, No Stars", year:2010, type:"Collection", isbn:"9781439192566", summary:"Four dark novellas about betrayal and revenge, including \"1922\" and \"A Good Marriage.\""},
+  {title:"11/22/63", year:2011, type:"Novel", isbn:"9781451627282", summary:"A high school teacher travels back in time through a diner pantry to try to prevent the assassination of JFK."},
+  {title:"The Wind Through the Keyhole", year:2012, type:"Novel", series:"Dark Tower IV.V", isbn:"9781880418765", summary:"A Dark Tower tale-within-a-tale, in which Roland tells his ka-tet a story from his youth."},
+  {title:"Joyland", year:2013, type:"Novel", isbn:"9781781162644", summary:"A college student takes a summer job at a small North Carolina amusement park haunted by an unsolved murder."},
+  {title:"Doctor Sleep", year:2013, type:"Novel", isbn:"9781476727653", summary:"A grown Danny Torrance, now sober and psychically gifted, protects a young girl from a cult that feeds on children with powers like hers. Sequel to The Shining."},
+  {title:"Mr. Mercedes", year:2014, type:"Novel", isbn:"9781476754451", summary:"A retired detective races to stop the taunting mass-murderer who's eluded him for years before he strikes again."},
+  {title:"Revival", year:2014, type:"Novel", isbn:"9781476770383", summary:"A small-town minister's fall from faith leads him decades later to a terrifying experiment into what lies beyond death."},
+  {title:"Finders Keepers", year:2015, type:"Novel", isbn:"9781501100079", summary:"A teenager's discovery of a murdered writer's stolen notebooks draws him into deadly danger."},
+  {title:"The Bazaar of Bad Dreams", year:2015, type:"Collection", isbn:"9781501111679", summary:"A collection of twenty stories, including \"Mile 81\" and \"Obits.\""},
+  {title:"End of Watch", year:2016, type:"Novel", isbn:"9781501129742", summary:"Bill Hodges faces his old nemesis one last time, now armed with a terrifying new psychic weapon."},
+  {title:"Gwendy's Button Box", year:2017, type:"Novel", isbn:"9781587676109", summary:"A young girl is given a mysterious box with buttons that grant wishes — and take terrible tolls. Written with Richard Chizmar."},
+  {title:"Sleeping Beauties", year:2017, type:"Novel", isbn:"9781501163401", summary:"Women around the world begin falling into a mysterious sleep from which they cannot wake, cocooned and transformed, while the men left behind spiral into chaos. Written with Owen King."},
+  {title:"The Outsider", year:2018, type:"Novel", isbn:"9781501180989", summary:"A beloved coach is accused of a brutal child murder with airtight evidence placing him at two places at once, forcing investigators toward an impossible explanation."},
+  {title:"Elevation", year:2018, type:"Novel", isbn:"9781982102319", summary:"A man in Castle Rock discovers he's steadily losing weight without changing appearance, in a quiet, warmhearted story about a small town's prejudices."},
+  {title:"The Institute", year:2019, type:"Novel", isbn:"9781982110567", summary:"Gifted children are abducted and held in a secret facility where their psychic powers are exploited and eroded."},
+  {title:"If It Bleeds", year:2020, type:"Collection", isbn:"9781982137977", summary:"Four novellas, including a Holly Gibney story confronting a shapeshifting entity that feeds on tragedy."},
+  {title:"Later", year:2021, type:"Novel", isbn:"9781789096491", summary:"A boy who can see and speak with the dead is pulled into a police investigation by his mother's addict girlfriend."},
+  {title:"Billy Summers", year:2021, type:"Novel", isbn:"9781982173616", summary:"A skilled hitman takes one last job — with a twist that upends his moral code and his plan to walk away clean."},
+  {title:"Gwendy's Final Task", year:2022, type:"Novel", isbn:"9781587678011", summary:"Gwendy, now a US senator, takes the button box on one final mission — into space. Written with Richard Chizmar."},
+  {title:"Fairy Tale", year:2022, type:"Novel", isbn:"9781668002179", summary:"A teenage boy inherits a portal to a decaying fantasy kingdom guarded by his neighbor's dying dog."},
+  {title:"Holly", year:2023, type:"Novel", isbn:"9781668016138", summary:"Private investigator Holly Gibney hunts a pair of elderly academics with a monstrous secret hobby."},
+  {title:"You Like It Darker", year:2024, type:"Collection", isbn:"9781668037713", summary:"A collection of twelve stories exploring fate, mortality, and the dark corners of ordinary life."},
+  {title:"Never Flinch", year:2025, type:"Novel", isbn:"9781668089330", summary:"Holly Gibney investigates two converging threats: a vengeful killer and a stalker targeting a feminist speaker."}
+];
+
+function slugify(title){
+  return title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
+}
+
+BOOKS.forEach(b => b.id = slugify(b.title) + '-' + b.year);
+
+const STORAGE_KEY = 'sk_library_read_v1';
+
+function loadRead(){
+  try{
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+  }catch(e){ return {}; }
+}
+function saveRead(data){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+let readState = loadRead();
+let currentFilter = 'all';
+let searchTerm = '';
+
+const grid = document.getElementById('grid');
+const progressLabel = document.getElementById('progress-label');
+const progressFill = document.getElementById('progress-fill');
+
+function updateProgress(){
+  const total = BOOKS.length;
+  const read = BOOKS.filter(b => readState[b.id]).length;
+  progressLabel.textContent = `${read} of ${total} read`;
+  progressFill.style.width = total ? `${(read/total*100).toFixed(1)}%` : '0%';
+}
+
+function coverUrl(book){
+  if (!book.isbn) return null;
+  return `https://covers.openlibrary.org/b/isbn/${book.isbn}-L.jpg?default=false`;
+}
+
+function localCoverUrl(book){
+  return `covers/${book.id}.jpg`;
+}
+
+function render(){
+  grid.innerHTML = '';
+  const term = searchTerm.trim().toLowerCase();
+  const visible = BOOKS.filter(b => {
+    if (term && !b.title.toLowerCase().includes(term)) return false;
+    const isRead = !!readState[b.id];
+    if (currentFilter === 'read' && !isRead) return false;
+    if (currentFilter === 'unread' && isRead) return false;
+    return true;
+  });
+
+  if (visible.length === 0){
+    const msg = document.createElement('div');
+    msg.className = 'empty-msg';
+    msg.textContent = 'No books match your search/filter.';
+    grid.appendChild(msg);
+    return;
+  }
+
+  visible.forEach(book => {
+    const card = document.createElement('div');
+    card.className = 'card' + (readState[book.id] ? ' read' : '');
+    card.dataset.id = book.id;
+
+    const posterWrap = document.createElement('div');
+    posterWrap.className = 'poster-wrap';
+
+    const typeBadge = document.createElement('div');
+    typeBadge.className = 'type-badge';
+    typeBadge.textContent = book.type === 'Collection' ? 'Stories' : 'Novel';
+    posterWrap.appendChild(typeBadge);
+
+    const fallback = document.createElement('div');
+    fallback.className = 'poster-fallback';
+    fallback.textContent = book.title;
+    posterWrap.appendChild(fallback);
+
+    if (readState[book.id]){
+      const badge = document.createElement('div');
+      badge.className = 'read-badge';
+      badge.textContent = '✓';
+      posterWrap.appendChild(badge);
+    }
+
+    const info = document.createElement('div');
+    info.className = 'info';
+    const titleEl = document.createElement('div');
+    titleEl.className = 'title';
+    titleEl.textContent = book.title;
+    const yearEl = document.createElement('div');
+    yearEl.className = 'year';
+    yearEl.textContent = book.year + (book.series ? ' · ' + book.series : '');
+    info.appendChild(titleEl);
+    info.appendChild(yearEl);
+
+    card.appendChild(posterWrap);
+    card.appendChild(info);
+
+    const img = document.createElement('img');
+    img.alt = book.title;
+    img.loading = 'lazy';
+    const remoteUrl = coverUrl(book);
+    let triedLocal = false;
+    img.onerror = () => {
+      if (!triedLocal){
+        triedLocal = true;
+        img.src = localCoverUrl(book);
+      } else {
+        img.remove();
+        fallback.style.display = 'flex';
+      }
+    };
+    if (remoteUrl){
+      img.src = remoteUrl;
+    } else {
+      triedLocal = true;
+      img.src = localCoverUrl(book);
+    }
+    fallback.style.display = 'none';
+    posterWrap.insertBefore(img, fallback);
+
+    let clickTimer = null;
+    card.addEventListener('click', () => {
+      if (clickTimer) clearTimeout(clickTimer);
+      clickTimer = setTimeout(() => {
+        toggleRead(book.id);
+        clickTimer = null;
+      }, 250);
+    });
+    card.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }
+      openModal(book);
+    });
+
+    grid.appendChild(card);
+  });
+}
+
+const modalOverlay = document.getElementById('modal-overlay');
+const modalPoster = document.getElementById('modal-poster');
+const modalTitle = document.getElementById('modal-title');
+const modalMeta = document.getElementById('modal-meta');
+const modalSummary = document.getElementById('modal-summary');
+const modalStatus = document.getElementById('modal-status');
+const modalToggleBtn = document.getElementById('modal-toggle-btn');
+let modalBookId = null;
+
+function refreshModalStatus(){
+  const book = BOOKS.find(b => b.id === modalBookId);
+  if (!book) return;
+  const isRead = !!readState[book.id];
+  modalStatus.textContent = isRead ? 'Marked as read' : 'Not read yet';
+  modalStatus.className = 'modal-status' + (isRead ? ' is-read' : '');
+  modalToggleBtn.textContent = isRead ? 'Mark as unread' : 'Mark as read';
+}
+
+function openModal(book){
+  modalBookId = book.id;
+  modalTitle.textContent = book.title;
+  modalMeta.textContent = book.year + ' · ' + book.type + (book.series ? ' · ' + book.series : '');
+  modalSummary.textContent = book.summary || 'No summary available.';
+  refreshModalStatus();
+
+  modalPoster.innerHTML = '';
+  const img = document.createElement('img');
+  img.alt = book.title;
+  const remoteUrl = coverUrl(book);
+  let triedLocal = false;
+  img.onerror = () => {
+    if (!triedLocal){
+      triedLocal = true;
+      img.src = localCoverUrl(book);
+    } else {
+      img.remove();
+      const fb = document.createElement('div');
+      fb.className = 'poster-fallback';
+      fb.textContent = book.title;
+      modalPoster.appendChild(fb);
+    }
+  };
+  img.src = remoteUrl || localCoverUrl(book);
+  if (!remoteUrl) triedLocal = true;
+  modalPoster.appendChild(img);
+
+  modalOverlay.classList.add('open');
+}
+
+function closeModal(){
+  modalOverlay.classList.remove('open');
+  modalBookId = null;
+}
+
+modalToggleBtn.addEventListener('click', () => {
+  if (!modalBookId) return;
+  toggleRead(modalBookId);
+  refreshModalStatus();
+});
+
+document.getElementById('modal-close').addEventListener('click', closeModal);
+modalOverlay.addEventListener('click', (e) => {
+  if (e.target === modalOverlay) closeModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && modalOverlay.classList.contains('open')) closeModal();
+});
+
+function toggleRead(id){
+  readState[id] = !readState[id];
+  if (!readState[id]) delete readState[id];
+  saveRead(readState);
+  updateProgress();
+  render();
+}
+
+document.getElementById('search').addEventListener('input', e => {
+  searchTerm = e.target.value;
+  render();
+});
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    render();
+  });
+});
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  if (confirm('Clear all read progress? This cannot be undone.')){
+    readState = {};
+    saveRead(readState);
+    updateProgress();
+    render();
+  }
+});
+
+updateProgress();
+render();
+</script>
+
+</body>
+</html>
